@@ -11,7 +11,9 @@ export function LoginGate({ onAuthed }: { onAuthed: () => void }) {
     setProbing(true); setError(null);
     probeAuth()
       .then((s) => { if (s === "logged-in") onAuthed(); else setState(s); })
-      .catch(() => setState("logged-out"))
+      // A thrown probe (network blip) is indeterminate, not "logged out" —
+      // surface Retry rather than a Log-in button that would also fail.
+      .catch(() => setState("unknown"))
       .finally(() => setProbing(false));
   }, [onAuthed]);
 

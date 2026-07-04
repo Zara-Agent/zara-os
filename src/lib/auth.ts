@@ -4,15 +4,21 @@ import { b64urlToBuffer, bufferToB64url } from "./base64url";
 export type AuthState = "unknown" | "no-credential" | "logged-out" | "logged-in";
 
 // The zara_session cookie is HttpOnly, so we can't read it. Infer state from
-// the API: bootstrap 200 = authorized; 403 = gated, then login/begin tells us
-// whether a credential even exists yet (404) or we just need to log in.
+// the API. Subtlety: GET /api/bootstrap returns 200 BOTH when logged in AND on
+// a fresh backend that has no credential yet (reads stay open until a passkey
+// is registered), so bootstrap alone can't tell those apart — trusting it would
+// skip first-run registration and drop the user into an unauthenticated shell
+// whose writes silently 403. POST /api/auth/login/begin disambiguates: it 404s
+// when no credential exists. Probe it FIRST, then let bootstrap decide session.
 export async function probeAuth(): Promise<AuthState> {
-  const boot = await apiGet("/api/bootstrap");
-  if (boot.ok) return "logged-in";
-  if (boot.status !== 403) return "unknown";
   const begin = await apiPost("/api/auth/login/begin");
   if (begin.status === 404) return "no-credential";
-  return "logged-out";
+  if (!begin.ok) return "unknown";
+  // A credential exists; bootstrap is now authoritative (403s without a session).
+  const boot = await apiGet("/api/bootstrap");
+  if (boot.ok) return "logged-in";
+  if (boot.status === 403) return "logged-out";
+  return "unknown";
 }
 
 export async function registerPasskey(): Promise<void> {

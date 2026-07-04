@@ -18,19 +18,28 @@ function mockFetchSequence(responses: Array<{ status: number; json?: unknown }>)
 beforeEach(() => vi.unstubAllGlobals());
 
 describe("probeAuth", () => {
-  it("returns logged-in when bootstrap is 200", async () => {
-    mockFetchSequence([{ status: 200 }]);
-    expect(await probeAuth()).toBe("logged-in");
-  });
-
-  it("returns no-credential when bootstrap 403 and login/begin 404", async () => {
-    mockFetchSequence([{ status: 403 }, { status: 404 }]);
+  // Order matters: login/begin is probed FIRST (bootstrap-200 is ambiguous
+  // between logged-in and a fresh credential-less backend).
+  it("returns no-credential when login/begin is 404 (fresh backend)", async () => {
+    // A fresh backend leaves reads open, so bootstrap would be 200 — but we
+    // must NOT reach it; the 404 from login/begin short-circuits to register.
+    mockFetchSequence([{ status: 404 }]);
     expect(await probeAuth()).toBe("no-credential");
   });
 
-  it("returns logged-out when bootstrap 403 and login/begin 200", async () => {
-    mockFetchSequence([{ status: 403 }, { status: 200, json: {} }]);
+  it("returns logged-in when a credential exists and bootstrap is 200", async () => {
+    mockFetchSequence([{ status: 200, json: {} }, { status: 200 }]);
+    expect(await probeAuth()).toBe("logged-in");
+  });
+
+  it("returns logged-out when a credential exists but bootstrap is 403", async () => {
+    mockFetchSequence([{ status: 200, json: {} }, { status: 403 }]);
     expect(await probeAuth()).toBe("logged-out");
+  });
+
+  it("returns unknown when login/begin errors non-404 (e.g. 500)", async () => {
+    mockFetchSequence([{ status: 500 }]);
+    expect(await probeAuth()).toBe("unknown");
   });
 });
 
