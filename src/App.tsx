@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { LoginGate } from "./ui/LoginGate";
 import { AgentLabels } from "./ui/AgentLabels";
+import { ChatDock } from "./ui/ChatDock";
 import { SpatialCanvas } from "./canvas/SpatialCanvas";
 import { useAgentStore } from "./hooks/useAgentStore";
 
@@ -10,6 +11,7 @@ function Shell() {
     <>
       <SpatialCanvas states={states} />
       <AgentLabels states={states} />
+      <ChatDock />
     </>
   );
 }
