@@ -38,4 +38,16 @@ describe("LoginGate", () => {
     await userEvent.click(btn);
     expect(await screen.findByText(/login\/complete failed/i)).toBeInTheDocument();
   });
+
+  it("offers Retry on an indeterminate probe, then resolves on re-probe", async () => {
+    // First probe can't determine auth (e.g. transient backend 5xx); a retry
+    // succeeds and reveals the login screen instead of stranding on "checking…".
+    (probeAuth as unknown as Mock)
+      .mockResolvedValueOnce("unknown")
+      .mockResolvedValueOnce("logged-out");
+    render(<LoginGate onAuthed={vi.fn()} />);
+    const retry = await screen.findByRole("button", { name: /retry/i });
+    await userEvent.click(retry);
+    expect(await screen.findByRole("button", { name: /log in/i })).toBeInTheDocument();
+  });
 });

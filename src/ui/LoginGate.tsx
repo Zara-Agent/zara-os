@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { probeAuth, registerPasskey, loginPasskey, type AuthState } from "../lib/auth";
 
 export function LoginGate({ onAuthed }: { onAuthed: () => void }) {
   const [state, setState] = useState<AuthState>("unknown");
+  const [probing, setProbing] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    probeAuth().then((s) => { if (s === "logged-in") onAuthed(); else setState(s); })
-      .catch(() => setState("logged-out"));
+  const probe = useCallback(() => {
+    setProbing(true); setError(null);
+    probeAuth()
+      .then((s) => { if (s === "logged-in") onAuthed(); else setState(s); })
+      .catch(() => setState("logged-out"))
+      .finally(() => setProbing(false));
   }, [onAuthed]);
+
+  useEffect(() => { probe(); }, [probe]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setError(null);
@@ -30,7 +36,11 @@ export function LoginGate({ onAuthed }: { onAuthed: () => void }) {
 
   const btn = { background: "#F5B45A", color: "#1A1408", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 600, cursor: "pointer" };
 
-  if (state === "unknown") return wrap(<p style={{ color: "#8B7E62" }}>checking…</p>);
+  if (probing) return wrap(<p style={{ color: "#8B7E62" }}>checking…</p>);
+  // probe finished but couldn't determine auth (e.g. a transient backend 5xx) —
+  // offer a retry instead of stranding the user on "checking…" forever.
+  if (state === "unknown")
+    return wrap(<button style={btn} disabled={busy} onClick={probe}>Retry</button>);
   if (state === "no-credential")
     return wrap(<button style={btn} disabled={busy} onClick={() => run(registerPasskey)}>Register passkey</button>);
   return wrap(<button style={btn} disabled={busy} onClick={() => run(loginPasskey)}>Log in</button>);
