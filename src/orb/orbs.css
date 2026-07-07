@@ -1,0 +1,177 @@
+/* Zoey-OS-style agent orbs: one radial gradient reads as a lit glass sphere,
+ * layered box-shadow glows breathe, and live state changes the tempo.
+ * All color comes from CSS vars set per-agent in Orb.tsx (see orb/color.ts).
+ * State tuning mirrors the old WebGL ORB_CFG semantics: idle breathes slow,
+ * listening/talking/thinking speed up and brighten, paused dims, error
+ * desaturates. */
+
+.agent-field {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2.2rem, 6vh, 3.6rem);
+  padding: max(5vh, 28px) 20px 300px; /* bottom clears the fixed ChatDock */
+  background: radial-gradient(120% 90% at 50% 0%, #14110d 0%, #0a0907 55%, #070607 100%);
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+.wordmark {
+  font-size: 13px;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em; /* optical centering against the letter-spacing tail */
+  color: #f5b45a;
+  opacity: 0.85;
+  text-shadow: 0 0 18px rgba(245, 180, 90, 0.35);
+  user-select: none;
+}
+
+.agent-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(1.6rem, 5vw, 3rem) clamp(1.8rem, 6vw, 3.4rem);
+  max-width: 680px;
+}
+
+/* ---- one agent cell: orb + name + state ---- */
+
+.agent {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transition: opacity 0.6s ease;
+}
+.agent[data-state="paused"] { opacity: 0.72; }
+
+.orb {
+  --orb-size: clamp(64px, 17vw, 88px);
+  /* rest/peak glow stacks the breathe keyframes swing between */
+  --shadow-rest: 0 0 24px var(--orb-glow-mid), 0 0 70px var(--orb-glow-soft);
+  --shadow-peak: 0 0 34px var(--orb-glow-mid), 0 0 92px var(--orb-glow-soft);
+  --orb-inset: inset -8px -12px 26px rgba(0, 0, 0, 0.42),
+               inset 3px 4px 10px rgba(255, 255, 255, 0.08);
+  width: var(--orb-size);
+  height: var(--orb-size);
+  border-radius: 50%;
+  position: relative;
+  background: radial-gradient(circle at 36% 30%,
+    var(--orb-tint) 0%,
+    var(--orb-accent) 46%,
+    var(--orb-deep) 78%,
+    var(--orb-rim) 100%);
+  filter: brightness(var(--orb-bright, 1)) saturate(var(--orb-sat, 1));
+  transition: filter 0.6s ease;
+  animation: orb-breathe var(--orb-period, 3.8s) ease-in-out infinite;
+  animation-delay: var(--orb-delay, 0s); /* staggered so the field never syncs */
+}
+.agent-hero .orb { --orb-size: clamp(104px, 30vw, 136px); }
+
+/* specular highlight — the glassy top-left catchlight */
+.orb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 26%,
+    rgba(255, 255, 255, 0.40) 0%,
+    rgba(255, 255, 255, 0.08) 18%,
+    transparent 38%);
+}
+
+/* pulse ring — only visible while the agent is active */
+.orb::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--orb-glow-strong);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1);     box-shadow: var(--shadow-rest), var(--orb-inset); }
+  50%      { transform: scale(1.022); box-shadow: var(--shadow-peak), var(--orb-inset); }
+}
+
+@keyframes orb-ping {
+  0%        { transform: scale(1);    opacity: 0.65; }
+  80%, 100% { transform: scale(1.45); opacity: 0; }
+}
+
+/* ---- live-state tuning ---- */
+
+[data-state="listening"] .orb,
+[data-state="talking"] .orb {
+  --orb-period: 1.7s;
+  --orb-bright: 1.16;
+  --shadow-peak: 0 0 44px var(--orb-glow-strong), 0 0 110px var(--orb-glow-mid);
+}
+
+[data-state="thinking"] .orb {
+  --orb-period: 1.3s;
+  --orb-bright: 1.22;
+  --shadow-rest: 0 0 30px var(--orb-glow-mid), 0 0 80px var(--orb-glow-soft);
+  --shadow-peak: 0 0 48px var(--orb-glow-strong), 0 0 120px var(--orb-glow-mid);
+}
+
+[data-state="thinking"] .orb::after,
+[data-state="listening"] .orb::after,
+[data-state="talking"] .orb::after {
+  animation: orb-ping var(--orb-period, 1.4s) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+[data-state="paused"] .orb {
+  --orb-period: 7s;
+  --orb-bright: 0.55;
+  --orb-sat: 0.45;
+  --shadow-rest: 0 0 14px var(--orb-glow-soft), 0 0 36px transparent;
+  --shadow-peak: 0 0 18px var(--orb-glow-soft), 0 0 44px transparent;
+}
+
+[data-state="error"] .orb {
+  --orb-period: 2.4s;
+  --orb-bright: 0.9;
+  --orb-sat: 0.45; /* faded but the agent keeps her color identity */
+}
+
+/* ---- labels ---- */
+
+.agent figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.agent-name {
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  text-transform: uppercase;
+  color: #d8d2c4;
+}
+.agent-hero .agent-name { font-size: 14px; }
+
+.agent-state {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  color: #6d675c;
+  transition: color 0.4s ease;
+}
+[data-state="thinking"] .agent-state,
+[data-state="listening"] .agent-state,
+[data-state="talking"] .agent-state { color: var(--orb-accent); }
+[data-state="error"] .agent-state { color: #e2694f; }
+
+/* ---- accessibility ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .orb::after { animation: none !important; }
+  .orb { box-shadow: var(--shadow-rest), var(--orb-inset); }
+}

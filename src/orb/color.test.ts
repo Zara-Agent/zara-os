@@ -1,0 +1,43 @@
+import { describe, it, expect } from "vitest";
+import { mix, alpha, orbPalette } from "./color";
+
+describe("mix", () => {
+  it("blends two hex colors channel-wise", () => {
+    expect(mix("#000000", "#ffffff", 0.5)).toBe("#808080");
+  });
+
+  it("returns the endpoints at k=0 and k=1", () => {
+    expect(mix("#4FD6E0", "#000000", 0)).toBe("#4fd6e0");
+    expect(mix("#4FD6E0", "#000000", 1)).toBe("#000000");
+  });
+
+  it("clamps k outside [0,1]", () => {
+    expect(mix("#4FD6E0", "#000000", -2)).toBe("#4fd6e0");
+    expect(mix("#4FD6E0", "#ffffff", 5)).toBe("#ffffff");
+  });
+});
+
+describe("alpha", () => {
+  it("converts hex + opacity to an rgba() string", () => {
+    expect(alpha("#4FD6E0", 0.4)).toBe("rgba(79, 214, 224, 0.4)");
+  });
+});
+
+describe("orbPalette", () => {
+  const p = orbPalette("#4FD6E0"); // Zara cyan
+
+  it("derives a lighter tint for the sphere core", () => {
+    expect(p.tint).toBe("#b0edf1");
+  });
+
+  it("derives darker deep and rim shades for sphere depth", () => {
+    expect(p.deep).toBe("#2e7c82");
+    expect(p.rim).toBe("#1b494c");
+  });
+
+  it("derives translucent glow layers from the accent", () => {
+    expect(p.glowSoft).toBe("rgba(79, 214, 224, 0.14)");
+    expect(p.glowMid).toBe("rgba(79, 214, 224, 0.28)");
+    expect(p.glowStrong).toBe("rgba(79, 214, 224, 0.5)");
+  });
+});

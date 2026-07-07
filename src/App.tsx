@@ -1,16 +1,14 @@
 import { useCallback, useState } from "react";
 import { LoginGate } from "./ui/LoginGate";
-import { AgentLabels } from "./ui/AgentLabels";
 import { ChatDock } from "./ui/ChatDock";
-import { SpatialCanvas } from "./canvas/SpatialCanvas";
+import { AgentGrid } from "./ui/AgentGrid";
 import { useAgentStore } from "./hooks/useAgentStore";
 
 function Shell() {
   const states = useAgentStore();
   return (
     <>
-      <SpatialCanvas states={states} />
-      <AgentLabels states={states} />
+      <AgentGrid states={states} />
       <ChatDock />
     </>
   );
