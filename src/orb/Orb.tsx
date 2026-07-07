@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import type { Agent, OrbState } from "../lib/agents";
 import { orbPalette } from "./color";
+import { OrbCanvas } from "./OrbCanvas";
 import "./orbs.css";
 
-/* One agent presence: a CSS gradient-glow sphere with its name and live
- * state beneath. Everything visual hangs off the CSS vars set here and the
- * data-state attribute — see orbs.css. */
+/* One agent presence: a particle-sphere canvas (see OrbCanvas) inside a
+ * CSS glow shell, with the name and live state beneath. The halo, ping ring
+ * and label colors hang off the CSS vars set here and the data-state
+ * attribute — see orbs.css. */
 export function Orb({ agent, state, hero = false, index = 0 }: {
   agent: Agent;
   state: OrbState;
@@ -32,7 +34,9 @@ export function Orb({ agent, state, hero = false, index = 0 }: {
       {...(hero ? { "data-hero": "true" } : {})}
       aria-label={`${agent.display} ${state}`}
     >
-      <div className="orb" aria-hidden="true" />
+      <div className="orb" aria-hidden="true">
+        <OrbCanvas accent={agent.accent} state={state} hero={hero} phase={index * 2.6} />
+      </div>
       <figcaption>
         <span className="agent-name">{agent.display}</span>
         <span className="agent-state">{state}</span>

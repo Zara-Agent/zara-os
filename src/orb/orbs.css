@@ -1,31 +1,54 @@
-/* Zoey-OS-style agent orbs, matched to zoeyos.com's actual .portal-orb recipe:
- * the sphere is SELF-LUMINOUS — light center, deeper mid, and a BRIGHT rim
- * (accent at the edge), never a dark rim, no specular, no inset shading.
- * The breathe animation moves light only (big soft box-shadow bloom), not size.
- * All color comes from CSS vars set per-agent in Orb.tsx (see orb/color.ts).
- * State tuning mirrors the old WebGL ORB_CFG semantics: idle breathes slow,
- * listening/talking/thinking speed up and brighten, paused dims, error
- * desaturates. */
+/* Zoey-OS-style agent presence: each orb is a canvas particle sphere
+ * (OrbCanvas.tsx — glowing dot lattice on a rotating 3D sphere) inside a CSS
+ * shell that supplies the ambient atmosphere: a soft radial halo behind the
+ * dots, a breathing box-shadow bloom, the ping ring, and label colors.
+ * The page itself is the other half of the look: a huge neon wordmark and a
+ * perspective wireframe grid floor receding to the horizon, like zoeyos.com.
+ * All color comes from CSS vars set per-agent in Orb.tsx (see orb/color.ts). */
 
 .agent-field {
   min-height: 100dvh;
   box-sizing: border-box;
+  position: relative;
+  overflow: hidden; /* the grid floor plane extends past the viewport */
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(2.2rem, 6vh, 3.6rem);
-  padding: max(5vh, 28px) 20px 300px; /* bottom clears the fixed ChatDock */
-  background: radial-gradient(120% 90% at 50% 0%, #14110d 0%, #0a0907 55%, #070607 100%);
+  gap: clamp(2rem, 5.5vh, 3.2rem);
+  padding: max(4vh, 24px) 20px 300px; /* bottom clears the fixed ChatDock */
+  background: #050403;
   font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+.agent-field > * { position: relative; z-index: 1; }
+
+/* perspective wireframe floor receding to the horizon */
+.grid-floor {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: -16vh;
+  width: 260vw;
+  height: 72vh;
+  transform: translateX(-50%) perspective(480px) rotateX(63deg);
+  transform-origin: 50% 0;
+  background:
+    repeating-linear-gradient(to right,  rgba(245, 150, 60, 0.20) 0 1px, transparent 1px 84px),
+    repeating-linear-gradient(to bottom, rgba(245, 150, 60, 0.20) 0 1px, transparent 1px 84px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+  pointer-events: none;
 }
 
 .wordmark {
-  font-size: 13px;
-  letter-spacing: 0.42em;
-  padding-left: 0.42em; /* optical centering against the letter-spacing tail */
-  color: #f5b45a;
-  opacity: 0.85;
-  text-shadow: 0 0 18px rgba(245, 180, 90, 0.35);
+  font-size: clamp(20px, 4.2vw, 36px);
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em; /* optical centering against the letter-spacing tail */
+  color: #ffa64d;
+  text-shadow:
+    0 0 10px rgba(255, 140, 40, 0.85),
+    0 0 32px rgba(255, 120, 20, 0.5),
+    0 0 80px rgba(255, 120, 20, 0.3);
   user-select: none;
 }
 
@@ -33,8 +56,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(1.6rem, 5vw, 3rem) clamp(1.8rem, 6vw, 3.4rem);
-  max-width: 680px;
+  gap: clamp(1.4rem, 4vw, 2.6rem) clamp(1.5rem, 5vw, 2.8rem);
+  max-width: 860px;
 }
 
 /* ---- one agent cell: orb + name + state ---- */
@@ -50,25 +73,25 @@
 .agent[data-state="paused"] { opacity: 0.72; }
 
 .orb {
-  --orb-size: clamp(64px, 17vw, 88px);
-  /* rest/peak glow stacks the breathe keyframes swing between —
-   * zoeyos.com swings 40/80px → 70/130px, light only, no scale */
-  --shadow-rest: 0 0 40px var(--orb-glow-mid), 0 0 80px var(--orb-glow-soft);
-  --shadow-peak: 0 0 70px var(--orb-glow-mid), 0 0 130px var(--orb-glow-soft);
+  --orb-size: clamp(84px, 22vw, 118px);
   width: var(--orb-size);
   height: var(--orb-size);
   border-radius: 50%;
   position: relative;
-  background: radial-gradient(circle at 40% 40%,
-    var(--orb-tint),
-    var(--orb-deep) 60%,
-    var(--orb-accent));
-  filter: brightness(var(--orb-bright, 1)) saturate(var(--orb-sat, 1));
+  /* like zoeyos.com, the dots carry all the light — no halo shell,
+   * just a whisper of atmosphere so the cloud doesn't float in a void */
+  background: radial-gradient(circle, var(--orb-glow-soft) 0%, transparent 58%);
+  filter: saturate(var(--orb-sat, 1));
   transition: filter 0.6s ease;
-  animation: orb-breathe var(--orb-period, 3.8s) ease-in-out infinite;
-  animation-delay: var(--orb-delay, 0s); /* staggered so the field never syncs */
 }
-.agent-hero .orb { --orb-size: clamp(104px, 30vw, 136px); }
+.agent-hero .orb { --orb-size: clamp(140px, 38vw, 190px); }
+
+.orb-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 
 /* pulse ring — only visible while the agent is active */
 .orb::after {
@@ -81,49 +104,26 @@
   pointer-events: none;
 }
 
-@keyframes orb-breathe {
-  0%, 100% { box-shadow: var(--shadow-rest); }
-  50%      { box-shadow: var(--shadow-peak); }
-}
-
 @keyframes orb-ping {
   0%        { transform: scale(1);    opacity: 0.65; }
   80%, 100% { transform: scale(1.45); opacity: 0; }
 }
 
-/* ---- live-state tuning ---- */
-
-[data-state="listening"] .orb,
-[data-state="talking"] .orb {
-  --orb-period: 1.7s;
-  --orb-bright: 1.16;
-  --shadow-peak: 0 0 80px var(--orb-glow-strong), 0 0 150px var(--orb-glow-mid);
-}
-
-[data-state="thinking"] .orb {
-  --orb-period: 1.3s;
-  --orb-bright: 1.22;
-  --shadow-rest: 0 0 50px var(--orb-glow-mid), 0 0 100px var(--orb-glow-soft);
-  --shadow-peak: 0 0 90px var(--orb-glow-strong), 0 0 170px var(--orb-glow-mid);
-}
+/* ---- live-state tuning ----
+ * rotation speed / brightness / pulse live in OrbCanvas CFG; CSS only adds
+ * the ping ring on active states and desaturation on degraded ones. */
 
 [data-state="thinking"] .orb::after,
 [data-state="listening"] .orb::after,
 [data-state="talking"] .orb::after {
-  animation: orb-ping var(--orb-period, 1.4s) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  animation: orb-ping var(--orb-ping-period, 1.4s) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
+[data-state="thinking"] .orb { --orb-ping-period: 1.3s; }
+[data-state="listening"] .orb,
+[data-state="talking"] .orb { --orb-ping-period: 1.7s; }
 
-[data-state="paused"] .orb {
-  --orb-period: 7s;
-  --orb-bright: 0.55;
-  --orb-sat: 0.45;
-  --shadow-rest: 0 0 24px var(--orb-glow-soft), 0 0 50px transparent;
-  --shadow-peak: 0 0 32px var(--orb-glow-soft), 0 0 60px transparent;
-}
-
+[data-state="paused"] .orb,
 [data-state="error"] .orb {
-  --orb-period: 2.4s;
-  --orb-bright: 0.9;
   --orb-sat: 0.45; /* faded but the agent keeps her color identity */
 }
 
@@ -160,6 +160,6 @@
 /* ---- accessibility ---- */
 
 @media (prefers-reduced-motion: reduce) {
-  .orb, .orb::after { animation: none !important; }
-  .orb { box-shadow: var(--shadow-rest); }
+  .orb::after { animation: none !important; }
+  /* OrbCanvas checks the same query and renders a single static frame */
 }

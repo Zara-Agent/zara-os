@@ -10,6 +10,7 @@ export function AgentGrid({ states }: { states: Record<string, OrbState> }) {
 
   return (
     <main className="agent-field">
+      <div className="grid-floor" aria-hidden="true" />
       <header className="wordmark">ZARA_OS</header>
       <Orb agent={zara} state={st(zara.id)} hero index={0} />
       <div className="agent-row">
