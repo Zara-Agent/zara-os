@@ -35,7 +35,7 @@ export interface OrbPalette {
 
 export function orbPalette(accent: string): OrbPalette {
   return {
-    tint: mix(accent, "#ffffff", 0.55),
+    tint: mix(accent, "#ffffff", 0.35),
     deep: mix(accent, "#000000", 0.42),
     rim: mix(accent, "#000000", 0.66),
     glowSoft: alpha(accent, 0.14),

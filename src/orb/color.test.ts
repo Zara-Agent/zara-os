@@ -27,7 +27,8 @@ describe("orbPalette", () => {
   const p = orbPalette("#4FD6E0"); // Zara cyan
 
   it("derives a lighter tint for the sphere core", () => {
-    expect(p.tint).toBe("#b0edf1");
+    // 35% white keeps the core saturated (plasma), not chalky
+    expect(p.tint).toBe("#8de4eb");
   });
 
   it("derives darker deep and rim shades for sphere depth", () => {
