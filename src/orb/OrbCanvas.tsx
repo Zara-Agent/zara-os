@@ -28,7 +28,7 @@ const CFG: Record<OrbState, StateCfg> = {
 
 const TILT = 0.35;      // fixed x-axis lean so the lattice reads as 3D
 const PALETTE_N = 6;    // sprites along the accent → +45° hue ramp
-const SPARK_FRACTION = 0.12;
+const SPARK_FRACTION = 0.04; // Zoey's sparks are rare and subtle, not confetti
 
 /** Pre-render one glowing dot: white-hot core into `color` halo. */
 function makeSprite(color: string, hot: number): HTMLCanvasElement {
@@ -72,16 +72,16 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
     // Zoey's actual structure: MANY tiny pin-prick dots sitting on the intact
     // fibonacci spiral rows — the flowing lines must stay visible, so no
     // jitter; airiness comes from dot size ≪ row spacing, not from scatter.
-    const points: Vec3[] = fibonacciSphere(hero ? 2600 : 1300);
+    const points: Vec3[] = fibonacciSphere(hero ? 4000 : 2000);
     // push the accent toward neon before building sprites — additive blending
     // over black washes color out, so start hotter than the UI accent
     const acc = saturate(accent, 1.6);
     const accent2 = hueRotate(acc, 45);
     const sprites: HTMLCanvasElement[] = [];
     for (let i = 0; i < PALETTE_N; i++) {
-      sprites.push(makeSprite(mix(acc, accent2, i / (PALETTE_N - 1)), 0.3));
+      sprites.push(makeSprite(mix(acc, accent2, i / (PALETTE_N - 1)), 0.12));
     }
-    const spark = makeSprite(mix(acc, "#ffffff", 0.55), 0.9);
+    const spark = makeSprite(mix(acc, "#ffffff", 0.3), 0.7);
 
     let raf = 0;
     let dpr = 1;
@@ -109,7 +109,7 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
       const breathe = 1 + cfg.pulse * Math.sin((t * 2 * Math.PI) / cfg.period);
       // small sprites carry less halo area, so lift them to match the hero
       const bright = cfg.bright * breathe * (hero ? 1 : 1.3);
-      const dotBase = Math.max(1.1, w / 200);
+      const dotBase = Math.max(1.0, w / 240);
 
       ctx.clearRect(0, 0, w, w);
       ctx.globalCompositeOperation = "lighter";
@@ -124,7 +124,9 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
         const isSpark = rnd > 1 - SPARK_FRACTION;
         // wide per-dot variance: some dots barely-there, some vivid — that
         // uneven scatter is what makes Zoey's sphere read as organic
-        const base = 0.75 + 0.25 * dotRand(i * 5 + 2);
+        // most dots stay dim and richly colored; brightness comes from the
+        // few sparks and the lit side, never from blowing everything white
+        const base = 0.62 + 0.38 * dotRand(i * 5 + 2);
         const tw = 0.7 + 0.3 * Math.sin(t * 1.5 + i * 1.7);
         const depthGlow = 0.18 + 0.82 * Math.pow(p.depth, 1.7);
         // two-tone across the screen diagonal (stable while rotating)
@@ -140,10 +142,10 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
         const sprite = isSpark
           ? spark
           : sprites[Math.round(mixT * (PALETTE_N - 1))];
-        // crisp pin-pricks: barely more than the core, sparks get a real halo
-        const sv = 0.85 + 0.3 * dotRand(i * 7 + 4);
+        // crisp near-uniform pin-pricks; sparks only a touch larger
+        const sv = 0.92 + 0.16 * dotRand(i * 7 + 4);
         const s =
-          dotBase * (0.6 + 0.8 * p.depth) * p.scale * sv * (isSpark ? 4.5 : 1.9);
+          dotBase * (0.6 + 0.8 * p.depth) * p.scale * sv * (isSpark ? 2.6 : 1.5);
         ctx.globalAlpha = a;
         ctx.drawImage(sprite, cx + p.x - s / 2, cx + p.y - s / 2, s, s);
       }
