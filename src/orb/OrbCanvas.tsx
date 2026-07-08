@@ -72,7 +72,7 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
     // Zoey's actual structure: MANY tiny pin-prick dots sitting on the intact
     // fibonacci spiral rows — the flowing lines must stay visible, so no
     // jitter; airiness comes from dot size ≪ row spacing, not from scatter.
-    const points: Vec3[] = fibonacciSphere(hero ? 1800 : 900);
+    const points: Vec3[] = fibonacciSphere(hero ? 2600 : 1300);
     // push the accent toward neon before building sprites — additive blending
     // over black washes color out, so start hotter than the UI accent
     const acc = saturate(accent, 1.6);

@@ -57,7 +57,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(1.4rem, 4vw, 2.6rem) clamp(1.5rem, 5vw, 2.8rem);
-  max-width: 860px;
+  max-width: 1200px;
 }
 
 /* ---- one agent cell: orb + name + state ---- */
@@ -73,7 +73,7 @@
 .agent[data-state="paused"] { opacity: 0.72; }
 
 .orb {
-  --orb-size: clamp(84px, 22vw, 118px);
+  --orb-size: clamp(120px, 17vw, 185px);
   width: var(--orb-size);
   height: var(--orb-size);
   border-radius: 50%;
@@ -84,7 +84,7 @@
   filter: saturate(var(--orb-sat, 1));
   transition: filter 0.6s ease;
 }
-.agent-hero .orb { --orb-size: clamp(140px, 38vw, 190px); }
+.agent-hero .orb { --orb-size: clamp(240px, 42vw, 380px); }
 
 .orb-canvas {
   position: absolute;
