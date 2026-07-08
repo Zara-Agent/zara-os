@@ -69,18 +69,10 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
     const ctx = canvas.getContext("2d");
     if (!ctx) return; // jsdom / test env
 
-    // Sparse like Zoey: the sphere must stay airy and see-through, not a
-    // knitted solid. Jitter breaks the fibonacci weave into organic scatter.
-    const points: Vec3[] = fibonacciSphere(hero ? 900 : 450).map((p, i) => {
-      const j = 0.06;
-      const v: Vec3 = [
-        p[0] + (dotRand(i * 3 + 1) - 0.5) * j,
-        p[1] + (dotRand(i * 3 + 2) - 0.5) * j,
-        p[2] + (dotRand(i * 3 + 3) - 0.5) * j,
-      ];
-      const len = Math.hypot(v[0], v[1], v[2]) || 1;
-      return [v[0] / len, v[1] / len, v[2] / len];
-    });
+    // Zoey's actual structure: MANY tiny pin-prick dots sitting on the intact
+    // fibonacci spiral rows — the flowing lines must stay visible, so no
+    // jitter; airiness comes from dot size ≪ row spacing, not from scatter.
+    const points: Vec3[] = fibonacciSphere(hero ? 1800 : 900);
     // push the accent toward neon before building sprites — additive blending
     // over black washes color out, so start hotter than the UI accent
     const acc = saturate(accent, 1.6);
@@ -117,7 +109,7 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
       const breathe = 1 + cfg.pulse * Math.sin((t * 2 * Math.PI) / cfg.period);
       // small sprites carry less halo area, so lift them to match the hero
       const bright = cfg.bright * breathe * (hero ? 1 : 1.3);
-      const dotBase = Math.max(1.4, w / 95);
+      const dotBase = Math.max(1.1, w / 200);
 
       ctx.clearRect(0, 0, w, w);
       ctx.globalCompositeOperation = "lighter";
@@ -132,7 +124,7 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
         const isSpark = rnd > 1 - SPARK_FRACTION;
         // wide per-dot variance: some dots barely-there, some vivid — that
         // uneven scatter is what makes Zoey's sphere read as organic
-        const base = 0.45 + 0.55 * dotRand(i * 5 + 2);
+        const base = 0.75 + 0.25 * dotRand(i * 5 + 2);
         const tw = 0.7 + 0.3 * Math.sin(t * 1.5 + i * 1.7);
         const depthGlow = 0.18 + 0.82 * Math.pow(p.depth, 1.7);
         // two-tone across the screen diagonal (stable while rotating)
@@ -148,10 +140,10 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
         const sprite = isSpark
           ? spark
           : sprites[Math.round(mixT * (PALETTE_N - 1))];
-        // sprite carries its own halo, so it draws ~3x the core size
-        const sv = 0.7 + 0.8 * dotRand(i * 7 + 4);
+        // crisp pin-pricks: barely more than the core, sparks get a real halo
+        const sv = 0.85 + 0.3 * dotRand(i * 7 + 4);
         const s =
-          dotBase * (0.6 + 0.8 * p.depth) * p.scale * sv * (isSpark ? 3.8 : 2.5);
+          dotBase * (0.6 + 0.8 * p.depth) * p.scale * sv * (isSpark ? 4.5 : 1.9);
         ctx.globalAlpha = a;
         ctx.drawImage(sprite, cx + p.x - s / 2, cx + p.y - s / 2, s, s);
       }
