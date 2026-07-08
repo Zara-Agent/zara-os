@@ -1,5 +1,25 @@
 import { describe, it, expect } from "vitest";
-import { mix, alpha, orbPalette } from "./color";
+import { mix, alpha, hueRotate, orbPalette } from "./color";
+
+describe("hueRotate", () => {
+  it("rotates primary hues around the wheel", () => {
+    expect(hueRotate("#ff0000", 120)).toBe("#00ff00");
+    expect(hueRotate("#00ff00", 120)).toBe("#0000ff");
+  });
+
+  it("is identity at 0 and 360 degrees", () => {
+    expect(hueRotate("#4fd6e0", 0)).toBe("#4fd6e0");
+    expect(hueRotate("#4fd6e0", 360)).toBe("#4fd6e0");
+  });
+
+  it("handles negative rotation", () => {
+    expect(hueRotate("#ff0000", -120)).toBe("#0000ff");
+  });
+
+  it("leaves grays untouched (no hue to rotate)", () => {
+    expect(hueRotate("#808080", 90)).toBe("#808080");
+  });
+});
 
 describe("mix", () => {
   it("blends two hex colors channel-wise", () => {
