@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { OrbState } from "../lib/agents";
 import { fibonacciSphere, rotateY, project, type Vec3 } from "./geometry";
-import { mix, hueRotate } from "./color";
+import { mix, hueRotate, saturate } from "./color";
 
 /* The Zoey-OS particle sphere: a canvas point cloud of glowing dots on a
  * slowly rotating sphere. Each dot is a pre-rendered radial-gradient sprite
@@ -69,13 +69,27 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
     const ctx = canvas.getContext("2d");
     if (!ctx) return; // jsdom / test env
 
-    const points: Vec3[] = fibonacciSphere(hero ? 2400 : 1500);
-    const accent2 = hueRotate(accent, 45);
+    // Sparse like Zoey: the sphere must stay airy and see-through, not a
+    // knitted solid. Jitter breaks the fibonacci weave into organic scatter.
+    const points: Vec3[] = fibonacciSphere(hero ? 900 : 450).map((p, i) => {
+      const j = 0.06;
+      const v: Vec3 = [
+        p[0] + (dotRand(i * 3 + 1) - 0.5) * j,
+        p[1] + (dotRand(i * 3 + 2) - 0.5) * j,
+        p[2] + (dotRand(i * 3 + 3) - 0.5) * j,
+      ];
+      const len = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    });
+    // push the accent toward neon before building sprites — additive blending
+    // over black washes color out, so start hotter than the UI accent
+    const acc = saturate(accent, 1.6);
+    const accent2 = hueRotate(acc, 45);
     const sprites: HTMLCanvasElement[] = [];
     for (let i = 0; i < PALETTE_N; i++) {
-      sprites.push(makeSprite(mix(accent, accent2, i / (PALETTE_N - 1)), 0.45));
+      sprites.push(makeSprite(mix(acc, accent2, i / (PALETTE_N - 1)), 0.3));
     }
-    const spark = makeSprite(mix(accent, "#ffffff", 0.55), 0.9);
+    const spark = makeSprite(mix(acc, "#ffffff", 0.55), 0.9);
 
     let raf = 0;
     let dpr = 1;
@@ -101,8 +115,9 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
       const radius = (w / 2) * 0.82;
       const angle = t * cfg.speed;
       const breathe = 1 + cfg.pulse * Math.sin((t * 2 * Math.PI) / cfg.period);
-      const bright = cfg.bright * breathe;
-      const dotBase = Math.max(1.4, w / 120);
+      // small sprites carry less halo area, so lift them to match the hero
+      const bright = cfg.bright * breathe * (hero ? 1 : 1.3);
+      const dotBase = Math.max(1.4, w / 95);
 
       ctx.clearRect(0, 0, w, w);
       ctx.globalCompositeOperation = "lighter";
@@ -115,19 +130,28 @@ export function OrbCanvas({ accent, state, hero = false, phase = 0 }: {
         const p = project([rx, y2, z2], radius);
         const rnd = dotRand(i);
         const isSpark = rnd > 1 - SPARK_FRACTION;
-        // slow per-dot shimmer; sparks stay hot
-        const tw = 0.82 + 0.18 * Math.sin(t * 1.5 + i * 1.7);
-        const depthGlow = 0.25 + 0.75 * Math.pow(p.depth, 1.7);
-        const a = Math.min(1, depthGlow * bright * (isSpark ? 1 : tw));
-        if (a < 0.03) continue;
+        // wide per-dot variance: some dots barely-there, some vivid — that
+        // uneven scatter is what makes Zoey's sphere read as organic
+        const base = 0.45 + 0.55 * dotRand(i * 5 + 2);
+        const tw = 0.7 + 0.3 * Math.sin(t * 1.5 + i * 1.7);
+        const depthGlow = 0.18 + 0.82 * Math.pow(p.depth, 1.7);
         // two-tone across the screen diagonal (stable while rotating)
         const mixT = Math.min(1, Math.max(0, (p.x - p.y) / (2 * radius) + 0.5));
+        // directional light: the accent2 side burns brighter, like Zoey's
+        // magenta rim against the dimmer orange face
+        const lit = 0.7 + 0.9 * mixT;
+        const a = Math.min(
+          1,
+          depthGlow * bright * lit * (isSpark ? 1.1 : base * tw),
+        );
+        if (a < 0.03) continue;
         const sprite = isSpark
           ? spark
           : sprites[Math.round(mixT * (PALETTE_N - 1))];
         // sprite carries its own halo, so it draws ~3x the core size
+        const sv = 0.7 + 0.8 * dotRand(i * 7 + 4);
         const s =
-          dotBase * (0.6 + 0.8 * p.depth) * p.scale * (isSpark ? 3.8 : 2.5);
+          dotBase * (0.6 + 0.8 * p.depth) * p.scale * sv * (isSpark ? 3.8 : 2.5);
         ctx.globalAlpha = a;
         ctx.drawImage(sprite, cx + p.x - s / 2, cx + p.y - s / 2, s, s);
       }

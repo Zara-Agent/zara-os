@@ -1,5 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { mix, alpha, hueRotate, orbPalette } from "./color";
+import { mix, alpha, hueRotate, saturate, orbPalette } from "./color";
+
+describe("saturate", () => {
+  it("pushes a muted color toward its pure hue", () => {
+    // #806060 is a desaturated red (h=0); doubling s keeps hue & lightness
+    expect(saturate("#806060", 2)).toBe("#905050");
+  });
+
+  it("clamps at full saturation", () => {
+    expect(saturate("#ff0000", 5)).toBe("#ff0000");
+  });
+
+  it("is identity at k=1", () => {
+    expect(saturate("#4fd6e0", 1)).toBe("#4fd6e0");
+  });
+
+  it("leaves grays untouched", () => {
+    expect(saturate("#808080", 3)).toBe("#808080");
+  });
+});
 
 describe("hueRotate", () => {
   it("rotates primary hues around the wheel", () => {
