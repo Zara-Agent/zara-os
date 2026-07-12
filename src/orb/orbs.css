@@ -16,7 +16,9 @@
   align-items: center;
   gap: clamp(2rem, 5.5vh, 3.2rem);
   padding: max(4vh, 24px) 20px 300px; /* bottom clears the fixed ChatDock */
-  background: #050403;
+  /* transparent so the fixed BackgroundOrb (App-level, z-index 0) shows behind
+   * the content; the page's dark base colour comes from html/body in index.html */
+  background: transparent;
   font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 .agent-field > * { position: relative; z-index: 1; }
