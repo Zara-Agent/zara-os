@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "./api";
+import { ENDPOINTS } from "./contract";
 import { b64urlToBuffer, bufferToB64url } from "./base64url";
 
 export type AuthState = "unknown" | "no-credential" | "logged-out" | "logged-in";
@@ -11,18 +12,18 @@ export type AuthState = "unknown" | "no-credential" | "logged-out" | "logged-in"
 // whose writes silently 403. POST /api/auth/login/begin disambiguates: it 404s
 // when no credential exists. Probe it FIRST, then let bootstrap decide session.
 export async function probeAuth(): Promise<AuthState> {
-  const begin = await apiPost("/api/auth/login/begin");
+  const begin = await apiPost(ENDPOINTS.authLoginBegin);
   if (begin.status === 404) return "no-credential";
   if (!begin.ok) return "unknown";
   // A credential exists; bootstrap is now authoritative (403s without a session).
-  const boot = await apiGet("/api/bootstrap");
+  const boot = await apiGet(ENDPOINTS.bootstrap);
   if (boot.ok) return "logged-in";
   if (boot.status === 403) return "logged-out";
   return "unknown";
 }
 
 export async function registerPasskey(): Promise<void> {
-  const beginResp = await apiPost("/api/auth/register/begin");
+  const beginResp = await apiPost(ENDPOINTS.authRegisterBegin);
   if (!beginResp.ok) throw new Error(`register/begin failed (${beginResp.status})`);
   const opts = await beginResp.json();
 
@@ -49,12 +50,12 @@ export async function registerPasskey(): Promise<void> {
     clientExtensionResults: cred.getClientExtensionResults(),
   };
 
-  const done = await apiPost("/api/auth/register/complete", payload);
+  const done = await apiPost(ENDPOINTS.authRegisterComplete, payload);
   if (!done.ok) throw new Error(`register/complete failed (${done.status})`);
 }
 
 export async function loginPasskey(): Promise<void> {
-  const beginResp = await apiPost("/api/auth/login/begin");
+  const beginResp = await apiPost(ENDPOINTS.authLoginBegin);
   if (!beginResp.ok) throw new Error(`login/begin failed (${beginResp.status})`);
   const opts = await beginResp.json();
 
@@ -81,6 +82,6 @@ export async function loginPasskey(): Promise<void> {
     clientExtensionResults: assertion.getClientExtensionResults(),
   };
 
-  const done = await apiPost("/api/auth/login/complete", payload);
+  const done = await apiPost(ENDPOINTS.authLoginComplete, payload);
   if (!done.ok) throw new Error(`login/complete failed (${done.status})`);
 }

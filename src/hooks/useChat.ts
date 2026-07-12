@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiGet, apiPost } from "../lib/api";
+import { getHistory, sendChat } from "../lib/contract";
 
 export interface ChatMsg { role: "user" | "zara"; text: string; }
 
@@ -11,10 +11,7 @@ export function useChat() {
   const inFlight = useRef(false);
 
   useEffect(() => {
-    apiGet("/api/history").then(async (r) => {
-      if (!r.ok) return;
-      const body = (await r.json()) as { messages?: Array<{ role: string; text: string }> };
-      const hist = body.messages ?? [];
+    getHistory().then((hist) => {
       setMessages(hist.map((m) => ({ role: m.role === "user" ? "user" : "zara", text: m.text })));
     }).catch(() => {});
   }, []);
@@ -25,9 +22,7 @@ export function useChat() {
     setSending(true);
     setMessages((m) => [...m, { role: "user", text }]);
     try {
-      const r = await apiPost("/api/chat", { message: text, speak: false });
-      const body = (await r.json().catch(() => ({}))) as { reply?: string; text?: string };
-      const reply = body.reply ?? body.text ?? "";
+      const reply = await sendChat(text, false);
       if (reply) setMessages((m) => [...m, { role: "zara", text: reply }]);
     } finally {
       inFlight.current = false;

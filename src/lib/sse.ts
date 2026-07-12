@@ -1,6 +1,8 @@
+import { ENDPOINTS, SSE_EVENTS } from "./contract";
+
 export type SseHandler = (event: string, data: unknown) => void;
 
-const EVENTS = ["snapshot", "state", "agent_status", "notifs", "perms", "voice"] as const;
+const EVENTS = SSE_EVENTS;
 
 // Opens the backend SSE stream and re-dispatches each named event as parsed
 // JSON. On connection error it closes and reconnects after a short delay
@@ -17,7 +19,7 @@ export function connectStream(
 
   const open = () => {
     if (disposed) return;
-    es = new Ctor("/api/stream", { withCredentials: true });
+    es = new Ctor(ENDPOINTS.stream, { withCredentials: true });
     for (const name of EVENTS) {
       es.addEventListener(name, (e: MessageEvent) => {
         try { onEvent(name, JSON.parse(e.data)); } catch { /* ignore malformed frame */ }
